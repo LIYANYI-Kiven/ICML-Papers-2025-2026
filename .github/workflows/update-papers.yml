@@ -34,7 +34,7 @@ jobs:
         run: python scripts/collect_pmlr.py
       - name: Commit refreshed dataset
         run: |
-          if git diff --quiet -- data/papers.json data/papers.csv; then
+          if [ -z "$(git status --porcelain -- data/papers.json data/papers.csv)" ]; then
             echo "No dataset changes."
             exit 0
           fi
