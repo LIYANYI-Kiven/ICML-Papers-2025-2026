@@ -10,6 +10,7 @@ import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -32,10 +33,32 @@ VOLUMES = {
 }
 USER_AGENT = "ICML-Papers-2025-2026/1.0 (academic metadata collection; source attribution preserved)"
 FIELDS = [
-    "paper_id", "year", "conference", "pmlr_volume", "title", "authors",
-    "abstract", "pages", "pmlr_url", "pdf_url", "openreview_url",
-    "software_url", "bibtex_source_url", "abstract_status", "retrieved_at",
+    "paper_id", "year", "conference", "pmlr_volume", "title", "title_bibtex",
+    "authors", "abstract", "abstract_text", "pages", "pmlr_url", "pdf_url",
+    "openreview_url", "software_url", "bibtex_source_url", "abstract_status",
+    "retrieved_at",
 ]
+
+
+class AbstractTextExtractor(HTMLParser):
+    """Extract readable text while preserving simple paragraph/list boundaries."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in {"p", "div", "br", "li"}:
+            self.parts.append(" ")
+        if tag == "li":
+            self.parts.append("- ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"p", "div", "li"}:
+            self.parts.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        self.parts.append(data)
 
 
 def download_text(url: str) -> str:
@@ -49,8 +72,31 @@ def clean_value(value: Any) -> str:
     if value is None:
         return ""
     value = html.unescape(str(value))
-    value = re.sub(r"\s+", " ", value).strip()
-    return value
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def display_title(title_bibtex: str) -> str:
+    """Remove BibTeX capitalization-protection braces without altering TeX math."""
+    result = title_bibtex
+    pattern = re.compile(r"\{([^{}]*)\}")
+    for _ in range(10):
+        updated = pattern.sub(
+            lambda match: match.group(1)
+            if not any(char in match.group(1) for char in ("\\", "$", "^", "_"))
+            else match.group(0),
+            result,
+        )
+        if updated == result:
+            break
+        result = updated
+    return result
+
+
+def abstract_as_plain_text(abstract: str) -> str:
+    parser = AbstractTextExtractor()
+    parser.feed(abstract)
+    parser.close()
+    return re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
 
 
 def parse_authors(value: str) -> list[str]:
@@ -83,8 +129,8 @@ def parse_volume(year: int, info: dict[str, Any], retrieved_at: str) -> list[dic
         if entry_type not in {"inproceedings", "conference"}:
             continue
 
-        title = clean_value(entry.get("title"))
-        if not title:
+        title_bibtex = clean_value(entry.get("title"))
+        if not title_bibtex:
             continue
 
         authors = parse_authors(clean_value(entry.get("author")))
@@ -104,9 +150,11 @@ def parse_volume(year: int, info: dict[str, Any], retrieved_at: str) -> list[dic
             "year": year,
             "conference": clean_value(entry.get("booktitle")) or info["conference"],
             "pmlr_volume": volume,
-            "title": title,
+            "title": display_title(title_bibtex),
+            "title_bibtex": title_bibtex,
             "authors": authors,
             "abstract": abstract,
+            "abstract_text": abstract_as_plain_text(abstract),
             "pages": clean_value(entry.get("pages")),
             "pmlr_url": pmlr_url or info["index_url"],
             "pdf_url": pdf_url,
@@ -159,8 +207,11 @@ def main() -> int:
     if len(ids) != len(set(ids)):
         raise RuntimeError("Duplicate paper IDs detected; refusing to write potentially inconsistent data.")
 
-    write_outputs(all_records)
     missing = sum(record["abstract_status"] != "available" for record in all_records)
+    if missing:
+        print(f"WARNING: {missing} records have no abstract in the official BibTeX.", file=sys.stderr)
+
+    write_outputs(all_records)
     print(f"Wrote {len(all_records)} records; {missing} abstracts missing in official BibTeX.")
     return 0
 
