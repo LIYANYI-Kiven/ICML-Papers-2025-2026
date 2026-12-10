@@ -53,7 +53,7 @@ All 9,882 records contained an abstract in the official PMLR BibTeX files during
 
 ## Data fields
 
-Each record contains (where supplied by PMLR): paper ID, year, conference, PMLR volume, title, authors, abstract, page range, official PMLR page, PDF URL, OpenReview URL, BibTeX source URL, and retrieval timestamp.
+Each record contains (where supplied by PMLR): paper ID, year, conference, PMLR volume, readable title plus original BibTeX title, authors, original abstract markup plus plain-text abstract, page range, official PMLR page, PDF URL, OpenReview URL, BibTeX source URL, and retrieval timestamp.
 
 Missing source fields are left empty; they are not inferred.
 
