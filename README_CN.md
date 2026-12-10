@@ -48,7 +48,7 @@ python scripts/collect_pmlr.py
 
 ## 数据字段
 
-每条记录尽可能包含：论文 ID、年份、会议名称、PMLR 卷号、标题、作者、摘要、页码、PMLR 官方页面、PDF、OpenReview、BibTeX 来源和抓取时间。官方来源没有提供的字段留空，不进行猜测补全。
+每条记录尽可能包含：论文 ID、年份、会议名称、PMLR 卷号、可读标题及原始 BibTeX 标题、作者、保留原始格式的摘要及纯文本摘要、页码、PMLR 官方页面、PDF、OpenReview、BibTeX 来源和抓取时间。官方来源没有提供的字段留空，不进行猜测补全。
 
 ## 自动更新
 
