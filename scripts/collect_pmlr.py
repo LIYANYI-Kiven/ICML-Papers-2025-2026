@@ -96,7 +96,7 @@ def abstract_as_plain_text(abstract: str) -> str:
     parser = AbstractTextExtractor()
     parser.feed(abstract)
     parser.close()
-    return re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
+    return re.sub(r"\s+", " ", "".join(parser.parts)).strip()
 
 
 def parse_authors(value: str) -> list[str]:
