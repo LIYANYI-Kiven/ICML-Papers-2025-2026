@@ -173,9 +173,86 @@ def parse_volume(year: int, info: dict[str, Any], retrieved_at: str) -> list[dic
     return records
 
 
-def write_outputs(records: list[dict[str, Any]]) -> None:
+def record_content_without_timestamp(record: dict[str, Any]) -> dict[str, Any]:
+    """Return source-derived fields, excluding the collection timestamp."""
+    return {key: value for key, value in record.items() if key != "retrieved_at"}
+
+
+def preserve_unchanged_timestamps(records: list[dict[str, Any]]) -> int:
+    """Keep old timestamps when a paper's source-derived metadata is unchanged."""
+    json_path = DATA_DIR / "papers.json"
+    if not json_path.exists():
+        return 0
+
+    existing = json.loads(json_path.read_text(encoding="utf-8"))
+    if not isinstance(existing, list):
+        raise RuntimeError("Existing data/papers.json is not a JSON array; refusing to overwrite it.")
+
+    existing_by_id = {
+        row.get("paper_id"): row
+        for row in existing
+        if isinstance(row, dict) and row.get("paper_id")
+    }
+
+    preserved = 0
+    for record in records:
+        previous = existing_by_id.get(record["paper_id"])
+        if not previous:
+            continue
+        if record_content_without_timestamp(previous) == record_content_without_timestamp(record):
+            record["retrieved_at"] = previous.get("retrieved_at") or record["retrieved_at"]
+            preserved += 1
+    return preserved
+
+
+def validate_records(records: list[dict[str, Any]]) -> None:
+    """Fail closed on malformed identity fields or a suspiciously incomplete refresh."""
+    if not records:
+        raise RuntimeError("No records collected; refusing to write an empty dataset.")
+
+    missing_ids = [row.get("title", "<untitled>") for row in records if not row.get("paper_id")]
+    if missing_ids:
+        raise RuntimeError(
+            f"{len(missing_ids)} records have no paper_id; refusing to write ambiguous records."
+        )
+
+    ids = [record["paper_id"] for record in records]
+    if len(ids) != len(set(ids)):
+        raise RuntimeError("Duplicate paper IDs detected; refusing to write potentially inconsistent data.")
+
+    invalid_titles = [record["paper_id"] for record in records if not record.get("title")]
+    if invalid_titles:
+        raise RuntimeError(f"{len(invalid_titles)} records have no title.")
+
+    counts = {year: sum(record["year"] == year for record in records) for year in VOLUMES}
+    for year, count in counts.items():
+        if count == 0:
+            raise RuntimeError(f"No records found for ICML {year}; refusing to overwrite the dataset.")
+
+    json_path = DATA_DIR / "papers.json"
+    if json_path.exists():
+        existing = json.loads(json_path.read_text(encoding="utf-8"))
+        if isinstance(existing, list):
+            old_counts = {
+                year: sum(
+                    isinstance(row, dict) and row.get("year") == year
+                    for row in existing
+                )
+                for year in VOLUMES
+            }
+            for year, old_count in old_counts.items():
+                new_count = counts[year]
+                if old_count and new_count < old_count * 0.9:
+                    raise RuntimeError(
+                        f"ICML {year} count dropped from {old_count} to {new_count} "
+                        "(more than 10%). Inspect the official source before replacing the snapshot."
+                    )
+
+
+def write_outputs(records: list[dict[str, Any]]) -> int:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     records.sort(key=lambda row: (row["year"], row["title"].casefold()))
+    preserved = preserve_unchanged_timestamps(records)
 
     json_path = DATA_DIR / "papers.json"
     json_path.write_text(
@@ -191,6 +268,7 @@ def write_outputs(records: list[dict[str, Any]]) -> None:
             row = dict(record)
             row["authors"] = "; ".join(record["authors"])
             writer.writerow(row)
+    return preserved
 
 
 def main() -> int:
@@ -203,16 +281,17 @@ def main() -> int:
         print(f"  parsed {len(records)} paper records", flush=True)
         all_records.extend(records)
 
-    ids = [record["paper_id"] for record in all_records if record["paper_id"]]
-    if len(ids) != len(set(ids)):
-        raise RuntimeError("Duplicate paper IDs detected; refusing to write potentially inconsistent data.")
+    validate_records(all_records)
 
     missing = sum(record["abstract_status"] != "available" for record in all_records)
     if missing:
         print(f"WARNING: {missing} records have no abstract in the official BibTeX.", file=sys.stderr)
 
-    write_outputs(all_records)
-    print(f"Wrote {len(all_records)} records; {missing} abstracts missing in official BibTeX.")
+    preserved = write_outputs(all_records)
+    print(
+        f"Wrote {len(all_records)} records; {missing} abstracts missing; "
+        f"preserved {preserved} unchanged retrieval timestamps."
+    )
     return 0
 
 
