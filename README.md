@@ -43,6 +43,14 @@ python scripts/collect_pmlr.py
 
 The collector downloads each volume's official BibTeX file and extracts paper metadata and abstracts. It writes UTF-8 JSON and CSV files under `data/`.
 
+## Initial collection snapshot
+
+The first successful official-source synchronization collected **9,882 papers**:
+- ICML 2025 / PMLR 267: **3,330** records
+- ICML 2026 / PMLR 306: **6,552** records
+
+All 9,882 records contained an abstract in the official PMLR BibTeX files during this collection. The automated validation found no duplicate paper IDs and no missing titles, authors, abstracts, PMLR page links, or PDF links.
+
 ## Data fields
 
 Each record contains (where supplied by PMLR): paper ID, year, conference, PMLR volume, title, authors, abstract, page range, official PMLR page, PDF URL, OpenReview URL, BibTeX source URL, and retrieval timestamp.
