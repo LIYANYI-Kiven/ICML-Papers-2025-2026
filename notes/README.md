@@ -17,11 +17,11 @@
 | 资源 | GitHub / 项目链接 | 用途 |
 | --- | --- | --- |
 | Best-Paper-Writing-Skill | [gulucaptain/Best-Paper-Writing-Skill](https://github.com/gulucaptain/Best-Paper-Writing-Skill) · [项目网页](https://gulucaptain.github.io/Best-Paper-Writing-Skill/) | 根据项目自述，从 60 篇 CVPR、ICCV、NeurIPS 获奖论文总结写作模式，为 Claude Code 和 Codex 提供摘要、引言、方法、实验与图表组织辅助。 |
-| Writing-guide（同名候选：论文写作 Skill） | [write-with-ai/paper-writing-guide](https://github.com/write-with-ai/paper-writing-guide) | 学术论文写作结构、表述、审阅及各章节的组织原则。 |
-| Writing-guide（同名候选：检查清单） | [SYSUSELab/academic-writing-guide](https://github.com/SYSUSELab/academic-writing-guide) | 中文科研写作教程和图表、正文、引文、参考文献检查清单。 |
-| Writing-guide（同名候选：科研人员指南） | [msimchowitz/writing-skills — human-writing-guide](https://github.com/msimchowitz/writing-skills/tree/main/for-humans/human-writing-guide) | 面向研究人员的论文写作指南，并配套独立的 Agent 写作 Skills。 |
+| Writing Guide | [zlab-princeton-internal/writing-guide](https://github.com/zlab-princeton-internal/writing-guide) | 普林斯顿大学刘壮实验室的论文写作指南，用于论文论证、结构、表达及写作规范。 |
+| Figure Guide | [zlab-princeton-internal/figure-guide](https://github.com/zlab-princeton-internal/figure-guide) | 同一实验室的科研图表指南，用于规划、设计、绘制和检查论文图表。 |
+| AI Paper Checking | [zlab-princeton-internal/ai-paper-checking](https://github.com/zlab-princeton-internal/ai-paper-checking) | 同一实验室的 AI 辅助论文检查提示词和审查工作流，用于投稿前核查论文问题。 |
 
-说明：Best-Paper-Writing-Skill 已确认与用户所提名称对应；“writing-guide”目前有多个可识别的同名或近似项目，此处暂列相关的经过检索的候选链接，待明确作者/仓库后再将指定项目标记为正式条目。外部资源的性能、适用性与语料统计以项目自身说明为准，使用前应核查版本、许可和指令。
+后三项为同一套资源，来源：[Zhuang Liu Lab at Princeton GitHub](https://github.com/zlab-princeton-internal)。其中 writing-guide 和 figure-guide 是指南，ai-paper-checking 是审查工作流/提示词；它们并不一定都以可安装的 Agent Skill 格式发布。外部资源的性能、适用性与语料统计以项目自身说明为准，使用前应核查版本、许可和指令。
 
 ## 三、组合使用原则
 
